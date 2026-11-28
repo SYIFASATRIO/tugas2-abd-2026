@@ -1,5 +1,5 @@
 ---
-title: Dashboard Analitik Big Data
+title: NUSA DATA - Indonesia Population Analytics Dashboard
 emoji: 📊
 colorFrom: blue
 colorTo: green
