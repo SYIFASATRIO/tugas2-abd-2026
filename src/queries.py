@@ -12,18 +12,28 @@ DATA_FILE = (
 )
 
 
-def _execute_to_polars(query, params=None):
-    if not DATA_FILE.exists():
-        raise FileNotFoundError(f"Dataset tidak ditemukan: {DATA_FILE}")
+HF_DATA_URL = (
+    "hf://datasets/SYIFASATRIO/"
+    "nusa-data-population-indonesia/population_grid.parquet"
+)
 
+
+def _execute_to_polars(query, params=None):
     con = duckdb.connect(database=":memory:")
 
     try:
-        safe_path = str(DATA_FILE).replace("'", "''")
+        if DATA_FILE.exists():
+            data_source = str(DATA_FILE)
+        else:
+            con.execute("INSTALL httpfs")
+            con.execute("LOAD httpfs")
+            data_source = HF_DATA_URL
+
+        safe_source = data_source.replace("'", "''")
 
         con.execute(
             f"CREATE VIEW population_grid AS "
-            f"SELECT * FROM read_parquet('{safe_path}')"
+            f"SELECT * FROM read_parquet('{safe_source}')"
         )
 
         result = con.execute(query, params or []).to_arrow_table()
