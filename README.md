@@ -37,7 +37,7 @@ Proyek NUSA DATA menggunakan data populasi spasial Indonesia dari WorldPop.
 
 Data mentah diproses menjadi data agregasi berdasarkan grid spasial menggunakan Python, Rasterio, Polars, dan DuckDB. Hasil pemrosesan disimpan dalam format Parquet agar lebih efisien untuk analisis dan pembacaan dashboard.
 
-**Catatan skala dataset:** Data GeoTIFF mentah memenuhi ukuran lebih dari 500 MB. Namun, file Parquet yang saat ini dipublikasikan di Hugging Face berisi 10.992 baris dengan ukuran sekitar 0,21 MB. Karena itu, persyaratan publikasi dataset berukuran lebih dari 500 MB atau lebih dari 1 juta baris di Hugging Face masih perlu dipastikan pemenuhannya.
+**Catatan skala dataset:** Dataset mentah WorldPop yang dipublikasikan di Hugging Face terdiri atas tiga file GeoTIFF tahun 2010, 2015, dan 2020 dengan total ukuran sekitar 2,77 GB, sehingga memenuhi persyaratan ukuran dataset lebih dari 500 MB. File Parquet hasil pengolahan berisi 10.992 baris dan digunakan sebagai sumber data dashboard.
 
 Sumber resmi: [WorldPop - Indonesia 100m Population](https://hub.worldpop.org/doi/10.5258/SOTON/WP00114).
 
