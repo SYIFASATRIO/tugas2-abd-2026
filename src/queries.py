@@ -36,7 +36,7 @@ def _execute_to_polars(query, params=None):
             f"SELECT * FROM read_parquet('{safe_source}')"
         )
 
-        result = con.execute(query, params or []).to_arrow_table()
+        result = con.sql(query, params=params or []).to_arrow_table()
         return pl.from_arrow(result)
 
     finally:
