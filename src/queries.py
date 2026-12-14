@@ -180,3 +180,40 @@ def deteksi_anomali_iqr_polars(df):
         (pl.col("population_sum") < batas_bawah)
         | (pl.col("population_sum") > batas_atas)
     )
+
+
+# DEMO NUSA DATA
+if __name__ == "__main__":
+    print("\\n" + "=" * 65)
+    print("NUSA DATA - DEMO ANALISIS POPULASI INDONESIA")
+    print("=" * 65)
+
+    print("\\n[1] RINGKASAN POPULASI TAHUNAN")
+    tahunan = query_ringkasan_tahunan()
+    print(tahunan)
+
+    print("\\n[2] KPI POPULASI TAHUN 2020")
+    kpi = query_kpi(2020)
+    print(kpi)
+
+    print("\\n[3] LIMA GRID DENGAN POPULASI TERTINGGI (2020)")
+    top = query_top_grid(2020, 5)
+    print(top)
+
+    print("\\n[4] DISTRIBUSI POPULASI PER KATEGORI (2020)")
+    distribusi = query_distribusi(2020)
+    print(distribusi)
+
+    print("\\n[5] MOVING AVERAGE POPULASI TAHUNAN")
+    moving = hitung_moving_average_polars(tahunan, window_size=2)
+    print(moving)
+
+    print("\\n[6] DETEKSI ANOMALI GRID DENGAN METODE IQR (2020)")
+    grid = query_grid(2020)
+    anomali = deteksi_anomali_iqr_polars(grid)
+    print("Jumlah grid yang terdeteksi sebagai anomali:", anomali.height)
+    print(anomali.head(10))
+
+    print("\\n" + "=" * 65)
+    print("DEMO SELESAI")
+    print("=" * 65)
