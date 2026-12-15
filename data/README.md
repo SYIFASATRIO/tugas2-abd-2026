@@ -65,8 +65,8 @@ Data mentah berupa raster GeoTIFF diproses menjadi data tabular berformat Parque
 | Kolom | Tipe Data | Deskripsi |
 |---|---|---|
 | year | Int16 | Tahun pengamatan |
-| grid_row | Int64 | Indeks baris grid |
-| grid_col | Int64 | Indeks kolom grid |
+| grid_row | Int32 | Indeks baris grid |
+| grid_col | Int32 | Indeks kolom grid |
 | longitude | Float64 | Koordinat bujur grid |
 | latitude | Float64 | Koordinat lintang grid |
 | population_sum | Float64 | Total estimasi populasi pada grid |
@@ -109,3 +109,66 @@ Repositori dataset:
 https://huggingface.co/datasets/SYIFASATRIO/nusa-data-population-indonesia
 
 Penggunaan dataset mengikuti ketentuan lisensi dan atribusi yang ditetapkan oleh penyedia data.
+
+
+## 8. Analitik Lanjutan: Deteksi Anomali
+
+Proyek ini menyediakan analisis deteksi anomali menggunakan algoritma
+Isolation Forest melalui modul `src/anomaly_model.py`.
+
+### Metode
+
+1. Membaca hanya kolom `population_sum`, `population_mean`, dan
+   `pixel_count` dari file Parquet.
+2. Melakukan transformasi `log1p` untuk mengurangi kemencengan distribusi
+   nilai populasi.
+3. Membagi data menjadi 80% data latih dan 20% data uji menggunakan
+   `random_state=42`.
+4. Melatih Isolation Forest hanya menggunakan data latih.
+5. Membuat anomali simulasi pada sebagian data uji dengan menaikkan
+   `population_sum` dan `population_mean` sebesar 20 kali.
+6. Mengevaluasi prediksi menggunakan precision, recall, F1-score,
+   ROC-AUC, dan confusion matrix.
+
+Anomali simulasi digunakan karena dataset tidak menyediakan label
+ground-truth untuk anomali. Oleh sebab itu, hasil evaluasi mengukur
+kemampuan model mengenali anomali buatan dalam skenario eksperimen,
+bukan akurasi identifikasi anomali populasi yang telah diverifikasi.
+
+### Hasil Evaluasi
+
+Dengan parameter awal `contamination=0.05`, `anomaly_multiplier=20`,
+dan `random_state=42`, diperoleh hasil:
+
+| Metrik | Hasil |
+|---|---:|
+| Data latih | 8.793 |
+| Data uji normal | 2.199 |
+| Anomali simulasi | 220 |
+| Precision | 0,379 |
+| Recall | 0,377 |
+| F1-score | 0,378 |
+| ROC-AUC | 0,797 |
+
+Confusion matrix dengan urutan kelas normal (0) dan anomali (1):
+
+| | Prediksi normal | Prediksi anomali |
+|---|---:|---:|
+| Aktual normal | 2.063 | 136 |
+| Aktual anomali | 137 | 83 |
+
+### Strategi Penggunaan Memori
+
+Model tidak membaca raster GeoTIFF mentah berukuran gigabyte.
+Model hanya membaca tiga kolom fitur dari Parquet hasil agregasi.
+Transformasi dilakukan pada data tabular terpilih dan model menerima
+matriks fitur NumPy berukuran terbatas. Strategi ini menghindari
+pemrosesan ulang seluruh raster untuk analisis anomali.
+
+### Keterbatasan
+
+- Anomali pada evaluasi merupakan data simulasi, bukan label kejadian nyata.
+- Hasil metrik bergantung pada skenario dan faktor pengali anomali.
+- Nilai `contamination` memengaruhi ambang klasifikasi Isolation Forest.
+- Hasil model perlu divalidasi lebih lanjut menggunakan data anomali
+  berlabel apabila tersedia.
