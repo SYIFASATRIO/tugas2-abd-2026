@@ -114,6 +114,18 @@ anomalies = load_anomalies(selected_year)
 ml_evaluation = load_ml_evaluation(selected_year)
 
 kpi = kpi_df.row(0, named=True)
+# Filter rentang estimasi populasi per grid
+population_min = float(grid["population_sum"].min())
+population_max = float(grid["population_sum"].max())
+population_range = st.sidebar.slider(
+    "Rentang Estimasi Populasi per Grid",
+    min_value=population_min,
+    max_value=population_max,
+    value=(population_min, population_max),
+    help="Filter grafik grid, peta, tabel, dan unduhan.",
+)
+filtered_grid = grid.filter(pl.col("population_sum").is_between(population_range[0], population_range[1], closed="both"))
+st.sidebar.caption(f"Grid setelah filter: {filtered_grid.height:,} dari {grid.height:,}")
 
 
 # ==========================================
@@ -151,11 +163,12 @@ st.divider()
 # TAB DASHBOARD
 # ==========================================
 
-tab1, tab2, tab3, tab4 = st.tabs([
+tab1, tab2, tab3, tab4, tab5 = st.tabs([
     "📈 Tren Temporal",
     "📊 Distribusi & Outlier",
     "🗺️ Peta Persebaran",
-    "📋 Data & Unduhan"
+    "📋 Data & Unduhan",
+    "💡 Insight Utama"
 ])
 
 
@@ -259,7 +272,7 @@ with tab2:
 
     with col2:
         fig_box = px.box(
-            grid.to_pandas(),
+            filtered_grid.to_pandas(),
             y="population_sum",
             title="Sebaran Estimasi Populasi per Grid",
             labels={
@@ -272,6 +285,52 @@ with tab2:
             fig_box,
             use_container_width=True
         )
+
+    st.divider()
+
+    st.subheader("Analisis Distribusi dan Hubungan Antarvariabel")
+
+    if filtered_grid.is_empty():
+        st.warning("Tidak ada grid pada rentang populasi yang dipilih.")
+    else:
+        chart_data = filtered_grid.to_pandas()
+        chart_col1, chart_col2 = st.columns(2)
+
+        with chart_col1:
+            fig_histogram = px.histogram(
+                chart_data,
+                x="population_sum",
+                nbins=30,
+                title="Histogram Estimasi Populasi per Grid",
+                labels={
+                    "population_sum": "Estimasi Populasi",
+                    "count": "Frekuensi Grid"
+                },
+                template="plotly_white"
+            )
+            st.plotly_chart(
+                fig_histogram,
+                use_container_width=True
+            )
+
+        with chart_col2:
+            fig_scatter = px.scatter(
+                chart_data,
+                x="pixel_count",
+                y="population_sum",
+                color="population_mean",
+                title="Hubungan Jumlah Piksel dan Estimasi Populasi",
+                labels={
+                    "pixel_count": "Jumlah Piksel",
+                    "population_sum": "Estimasi Populasi",
+                    "population_mean": "Rata-rata Populasi per Piksel"
+                },
+                template="plotly_white"
+            )
+            st.plotly_chart(
+                fig_scatter,
+                use_container_width=True
+            )
 
     st.divider()
 
@@ -358,7 +417,7 @@ with tab3:
         f"Peta Persebaran Estimasi Populasi — {selected_year}"
     )
 
-    map_df = grid.to_pandas()
+    map_df = filtered_grid.to_pandas()
 
     fig_map = px.scatter_geo(
         map_df,
@@ -418,18 +477,18 @@ with tab4:
     )
 
     st.write(
-        f"Total data: **{grid.height:,} grid**"
+        f"Total data setelah filter: **{filtered_grid.height:,} dari {grid.height:,} grid**"
     )
 
     st.dataframe(
-        grid.head(100).to_pandas(),
+        filtered_grid.head(100).to_pandas(),
         use_container_width=True,
         hide_index=True
     )
 
     st.download_button(
         label="⬇️ Download Data CSV",
-        data=grid.write_csv(),
+        data=filtered_grid.write_csv(),
         file_name=f"nusa_data_population_{selected_year}.csv",
         mime="text/csv"
     )
@@ -451,6 +510,28 @@ with tab4:
 
 
 # ==========================================
+with tab5:
+    st.subheader("Lima Insight Utama Populasi Indonesia")
+    st.caption("Temuan berdasarkan analisis data WorldPop periode 2010–2020.")
+
+    st.markdown("### 1. Estimasi populasi Indonesia terus meningkat")
+    st.write("Total estimasi populasi meningkat dari sekitar 239,87 juta pada 2010 menjadi 262,57 juta pada 2020, atau tumbuh sekitar 9,46% selama sepuluh tahun.")
+
+    st.markdown("### 2. Laju pertumbuhan populasi melambat")
+    st.write("Pertumbuhan estimasi populasi pada periode 2010–2015 sekitar 5,01%, kemudian melambat menjadi sekitar 4,24% pada periode 2015–2020.")
+
+    st.markdown("### 3. Terdapat konsentrasi populasi yang tinggi pada satu grid")
+    st.write("Pada 2020, grid dengan estimasi populasi tertinggi mencapai sekitar 13,69 juta pada koordinat 106,855828 BT dan 6,217378 LS. Nilainya lebih dari dua kali grid tertinggi berikutnya yang sekitar 6,39 juta.")
+
+    st.markdown("### 4. Sebagian besar grid memiliki estimasi populasi minimal 100")
+    st.write("Dari 3.664 grid pada 2020, sebanyak 3.450 grid atau 94,16% memiliki estimasi populasi minimal 100. Sebanyak 214 grid berada di bawah nilai tersebut.")
+
+    st.markdown("### 5. IQR mengidentifikasi sejumlah grid dengan nilai ekstrem")
+    st.write("Metode Interquartile Range (IQR) mengidentifikasi 477 grid atau sekitar 13,02% sebagai outlier pada 2020. Nilai ekstrem ini perlu ditinjau lebih lanjut dan tidak otomatis berarti kesalahan data.")
+
+    st.divider()
+    st.info("Catatan interpretasi: Data WorldPop merupakan estimasi berbasis grid, bukan hasil pencacahan sensus resmi. Hasil analisis dipengaruhi resolusi spasial dan proses agregasi data.")
+
 # FOOTER
 # ==========================================
 
