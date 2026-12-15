@@ -1,19 +1,19 @@
 
-import streamlit as st
-import polars as pl
 import plotly.express as px
 import plotly.graph_objects as go
+import polars as pl
+import streamlit as st
 
+from src.anomaly_model import evaluate_anomaly_model
 from src.queries import (
-    query_ringkasan_tahunan,
-    query_kpi,
-    query_grid,
-    query_top_grid,
-    query_distribusi,
-    hitung_moving_average_polars,
     deteksi_anomali_iqr_polars,
+    hitung_moving_average_polars,
+    query_distribusi,
+    query_grid,
+    query_kpi,
+    query_ringkasan_tahunan,
+    query_top_grid,
 )
-
 
 # ==========================================
 # KONFIGURASI HALAMAN
@@ -68,6 +68,12 @@ def load_anomalies(year):
     return deteksi_anomali_iqr_polars(grid)
 
 
+@st.cache_data
+def load_ml_evaluation(year):
+    grid = query_grid(year)
+    return evaluate_anomaly_model(grid)
+
+
 # ==========================================
 # SIDEBAR FILTER
 # ==========================================
@@ -105,6 +111,7 @@ kpi_df = load_kpi(selected_year)
 grid = load_grid(selected_year)
 distribution = load_distribution(selected_year)
 anomalies = load_anomalies(selected_year)
+ml_evaluation = load_ml_evaluation(selected_year)
 
 kpi = kpi_df.row(0, named=True)
 
@@ -174,7 +181,7 @@ with tab1:
             y=trend_pd["total_populasi"],
             mode="lines+markers",
             name="Total Estimasi Populasi",
-            line=dict(width=3)
+            line={"width": 3}
         )
     )
 
@@ -184,7 +191,7 @@ with tab1:
             y=trend_pd["moving_average"],
             mode="lines+markers",
             name="Moving Average 2 Periode",
-            line=dict(width=2, dash="dash")
+            line={"width": 2, "dash": "dash"}
         )
     )
 
@@ -193,12 +200,12 @@ with tab1:
         xaxis_title="Tahun",
         yaxis_title="Estimasi Populasi",
         hovermode="x unified",
-        xaxis=dict(
-            tickmode="array",
-            tickvals=[2010, 2015, 2020],
-            rangeslider=dict(visible=True)
-        ),
-        legend=dict(orientation="h", y=1.12)
+        xaxis={
+            "tickmode": "array",
+            "tickvals": [2010, 2015, 2020],
+            "rangeslider": {"visible": True}
+        },
+        legend={"orientation": "h", "y": 1.12}
     )
 
     st.plotly_chart(
@@ -296,6 +303,53 @@ with tab2:
 
 
 # ==========================================
+    st.divider()
+    st.subheader("Evaluasi Machine Learning — Isolation Forest")
+
+    st.caption(
+        f"Evaluasi menggunakan data tahun {selected_year} "
+        "dengan anomali sintetis pada data pengujian."
+    )
+
+    metric1, metric2, metric3, metric4 = st.columns(4)
+    metric1.metric("Precision", f"{ml_evaluation['precision']:.3f}")
+    metric2.metric("Recall", f"{ml_evaluation['recall']:.3f}")
+    metric3.metric("F1-Score", f"{ml_evaluation['f1']:.3f}")
+    metric4.metric("ROC-AUC", f"{ml_evaluation['roc_auc']:.3f}")
+
+    st.write("**Ringkasan evaluasi model**")
+    st.write(f"- Data latih: {ml_evaluation['train_rows']:,} baris")
+    st.write(
+        f"- Data uji normal: {ml_evaluation['clean_test_rows']:,} baris"
+    )
+    st.write(
+        f"- Anomali sintetis: "
+        f"{ml_evaluation['synthetic_anomaly_rows']:,} baris"
+    )
+    st.write(
+        f"- Faktor simulasi lonjakan populasi: "
+        f"{ml_evaluation['anomaly_multiplier']:.0f} kali"
+    )
+
+    matrix = ml_evaluation["confusion_matrix"]
+    st.write("**Confusion Matrix**")
+    st.dataframe(
+        pl.DataFrame({
+            "Kelas Aktual": ["Normal", "Anomali"],
+            "Prediksi Normal": [matrix[0][0], matrix[1][0]],
+            "Prediksi Anomali": [matrix[0][1], matrix[1][1]],
+        }),
+        use_container_width=True,
+        hide_index=True,
+    )
+
+    st.warning(
+        "Evaluasi menggunakan label anomali sintetis, bukan bukti "
+        "anomali nyata pada wilayah tertentu. Validasi operasional "
+        "memerlukan label anomali aktual."
+    )
+
+
 # TAB 3: PETA PERSEBARAN
 # ==========================================
 
@@ -339,7 +393,7 @@ with tab3:
 
     fig_map.update_layout(
         height=650,
-        margin=dict(l=0, r=0, t=50, b=0)
+        margin={"l": 0, "r": 0, "t": 50, "b": 0}
     )
 
     st.plotly_chart(
