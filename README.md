@@ -84,9 +84,10 @@ Teknologi yang digunakan:
 Informasi nama, NIM, dan akun GitHub lengkap dapat dilihat pada file [identitas.md](identitas.md).
 ## Tautan Produk Data
 
-- **Live Dashboard (Streamlit Community Cloud):** https://6zndmyyulafbd5fz24v3fr.streamlit.app/
-- **Dataset Olahan (Hugging Face Datasets):** https://huggingface.co/datasets/SYIFASATRIO/nusa-data-population-indonesia
-- **Video Demo (3–5 Menit):** Akan ditambahkan setelah video demo selesai dibuat.
+- Live Dashboard: https://6zndmyyulafbd5fz24v3fr.streamlit.app/
+- Dataset Hugging Face: https://huggingface.co/datasets/SYIFASATRIO/nusa-data-population-indonesia
+- Video Demo NUSA DATA: https://youtu.be/4zhrGmotd7E
+
 ---
 
 ## Sumber Dataset
